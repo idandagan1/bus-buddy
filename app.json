@@ -10,7 +10,8 @@
       "supportsTablet": false,
       "bundleIdentifier": "com.idandagan.buswake",
       "infoPlist": {
-        "NSAlarmKitUsageDescription": "Bus Buddy sets an alarm so you wake up before your stop, even if your phone is on silent."
+        "NSAlarmKitUsageDescription": "Bus Buddy sets an alarm so you wake up before your stop, even if your phone is on silent.",
+        "ITSAppUsesNonExemptEncryption": false
       },
       "appleTeamId": "3QVR465A88"
     },
@@ -39,8 +40,8 @@
       [
         "expo-location",
         {
-          "locationAlwaysAndWhenInUsePermission": "Bus Wake uses your location in the background to wake you up before your stop.",
-          "locationWhenInUsePermission": "Bus Wake uses your location to save stops and show how far away you are.",
+          "locationAlwaysAndWhenInUsePermission": "Bus Buddy uses your location in the background to wake you up before your stop.",
+          "locationWhenInUsePermission": "Bus Buddy uses your location to save stops and show how far away you are.",
           "isIosBackgroundLocationEnabled": true
         }
       ],
