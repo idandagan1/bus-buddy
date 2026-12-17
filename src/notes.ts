@@ -4,6 +4,7 @@ import { formatDay } from './api';
 import { detourLine, type Detour } from './detours';
 import { incidentLabel, incidentLine, isUrgent } from './traffic';
 import type { RoadWork } from './townFeeds';
+import { isTunnelUrgent, tunnelDetail, tunnelLine, type TunnelDelay } from './tunnel';
 import { formatUntil } from './weather';
 import type { Advisory, TrafficIncident, WeatherAlert } from './types';
 
@@ -14,7 +15,13 @@ export type Note = { key: string; rank: number; urgent: boolean; text: string; d
 // More notes than this, and all but the first fold away.
 export const SHOWN = 2;
 
-export function routeNotes(parts: { detours: Detour[]; incidents: TrafficIncident[]; alerts: Advisory[]; roadWork: RoadWork[] }): Note[] {
+export function routeNotes(parts: {
+  detours: Detour[];
+  incidents: TrafficIncident[];
+  alerts: Advisory[];
+  roadWork: RoadWork[];
+  tunnel?: TunnelDelay | null;
+}): Note[] {
   const notes: Note[] = [
     ...parts.detours.map((d) => ({
       key: `detour:${d.advisory.id}`,
@@ -33,6 +40,18 @@ export function routeNotes(parts: { detours: Detour[]; incidents: TrafficInciden
       detail: i.what ? `${i.what} · on your bus's way` : null,
       label: incidentLabel(i),
     })),
+    ...(parts.tunnel
+      ? [
+          {
+            key: 'tunnel',
+            rank: isTunnelUrgent(parts.tunnel) ? 2 : 5,
+            urgent: isTunnelUrgent(parts.tunnel),
+            text: tunnelLine(parts.tunnel),
+            detail: tunnelDetail(parts.tunnel),
+            label: 'tunnel traffic',
+          },
+        ]
+      : []),
     ...parts.alerts.map((a) => ({
       key: `alert:${a.id}`,
       rank: 4,

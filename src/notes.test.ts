@@ -12,6 +12,15 @@ const gas = { town: 'Tenafly', title: 'Gas work', link: 'https://t/gas', posted:
 const none = { detours: [], incidents: [], alerts: [], roadWork: [] };
 
 describe('routeNotes', () => {
+  it('puts a big Lincoln Tunnel queue with the urgent notes and a smaller one with the minor ones', () => {
+    const big = routeNotes({ detours: [], incidents: [], alerts: [], roadWork: [], tunnel: { toNyc: true, delayMin: 20, minutes: 27, busLane: false } });
+    expect(big).toEqual([
+      { key: 'tunnel', rank: 2, urgent: true, text: '🚦  Lincoln Tunnel traffic toward NYC · +20 min', detail: 'Crossing takes about 27 min right now.', label: 'tunnel traffic' },
+    ]);
+    const small = routeNotes({ detours: [], incidents: [], alerts: [], roadWork: [], tunnel: { toNyc: false, delayMin: 7, minutes: 14, busLane: false } });
+    expect(small[0]).toMatchObject({ rank: 5, urgent: false });
+  });
+
   it('ranks a detour by the rider’s stop, then closures, alerts, other detours, works, town notices', () => {
     const notes = routeNotes({
       detours: [detour(null), detour('town'), detour('street')],

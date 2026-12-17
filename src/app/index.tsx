@@ -35,6 +35,7 @@ import { useRoadWork } from '@/roadWork';
 import { routeNotes, weatherNotes } from '@/notes';
 import { RouteNotes } from '@/components/RouteNotes';
 import { incidentsOnTrip, useTraffic } from '@/traffic';
+import { tunnelDelayFor, useTunnel } from '@/tunnel';
 import { alertsFor, formatHour, rainDuring, SKY, useWeather } from '@/weather';
 
 // Home stays calm: one short fade, no slides or staggers.
@@ -311,7 +312,9 @@ function RouteCard({ route, onChange, onRemove }: { route: SavedRoute; onChange:
   const traffic = useTraffic(!!upcoming[0]);
   const incidents = upcoming[0] ? incidentsOnTrip(traffic, upcoming[0], from, to) : [];
   const sooner = upcoming[0] ? soonerHidden(all, route.only, liveOf(upcoming[0])?.departure ?? upcoming[0].departure, now) : null;
-  const notes = routeNotes({ detours, incidents, alerts, roadWork });
+  // The Lincoln Tunnel's queue, on a ride to or from Port Authority.
+  const tunnel = tunnelDelayFor(useTunnel(!!upcoming[0]), from, to, new Date(now));
+  const notes = routeNotes({ detours, incidents, alerts, roadWork, tunnel });
 
   const spin = useSharedValue(0);
   const spinStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${spin.value}deg` }] }));

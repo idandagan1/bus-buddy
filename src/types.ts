@@ -75,6 +75,9 @@ export type Forecast = { source: 'open-meteo' | 'nws'; today: Sky | null; hours:
 
 // A live traffic incident on the roads our buses use (from TomTom). what: TomTom's words ("Stationary traffic"),
 // road: its number ("US-9W"), from/to: the streets it lies between, points: [lat, lon] along it.
+// Lincoln Tunnel traffic each way: the minutes it adds over an empty road, and the whole crossing's minutes.
+export type TunnelDelays = Record<'toNyc' | 'toNj', { delayMin: number; minutes: number } | null>;
+
 export type TrafficIncident = {
   id: string;
   kind: 'accident' | 'danger' | 'ice' | 'lane-closed' | 'road-closed' | 'road-works' | 'flooding' | 'broken-down';
