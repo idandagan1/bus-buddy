@@ -337,6 +337,25 @@ describe('NJ Transit alerts', () => {
     ]);
   });
 
+  it('counts an alert that changes the ride as high, whatever severity NJ Transit gave it', async () => {
+    feeds.getAlerts = [
+      feed([
+        alert('delays', { headerText: text('166: Up to 30 min delays'), descriptionText: text('Service into and out of PABT is subject to up to 30-minute delays due to a disabled bus in the Lincoln Tunnel.'), severityLevel: 3 }),
+        alert('canceled', { headerText: text('The 7:05 AM trip is cancelled.') }),
+        alert('suspended', { headerText: text('Service suspended on Engle St.') }),
+        alert('by-effect', { headerText: text('Change to service.'), effect: 2 }),
+        alert('elevator', { headerText: text('The elevator at Gate 321 is out of service.'), severityLevel: 2, effect: 7 }),
+      ]),
+    ];
+    expect((await njt.getAdvisories('r166')).map((a) => [a.id, a.severity])).toEqual([
+      ['delays', 'high'],
+      ['canceled', 'high'],
+      ['suspended', 'high'],
+      ['by-effect', 'high'],
+      ['elevator', 'low'],
+    ]);
+  });
+
   it('shows an alert whose active period has no end', async () => {
     feeds.getAlerts = [feed([alert('open', { headerText: text('Until further notice.'), activePeriod: [{ start: now - 60 }] })])];
     expect((await njt.getAdvisories('r166')).map((a) => a.id)).toEqual(['open']);

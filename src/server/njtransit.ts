@@ -414,6 +414,11 @@ export async function getStatus(site: string, journeyId: string, date: string): 
   };
 }
 
+// NJ Transit rarely marks delays SEVERE, so an alert that changes the ride (by its GTFS effect or its wording) is
+// high too, which puts it on the route's card; elevator outages and the like stay low, on the schedule only.
+const RIDE_EFFECTS = new Set([1, 2, 3, 4]); // NO_SERVICE, REDUCED_SERVICE, SIGNIFICANT_DELAYS, DETOUR
+const RIDE_WORDS = /\b(delay(s|ed)?|cancel(l?ed|lations?)|detour(s|ed)?|suspended)\b/i;
+
 // Active alerts for one route. Stop-only notices (each terminal's greeting) aren't about a trip, so they're skipped.
 export async function getAdvisories(routeId: string | null): Promise<Advisory[]> {
   if (!routeId) return [];
@@ -432,7 +437,7 @@ export async function getAdvisories(routeId: string | null): Promise<Advisory[]>
     out.push({
       id: e.id,
       heading: first,
-      severity: a.severityLevel === 4 ? 'high' : 'low',
+      severity: a.severityLevel === 4 || RIDE_EFFECTS.has(a.effect ?? 0) || RIDE_WORDS.test(text) ? 'high' : 'low',
       paragraphs: rest.length ? [rest.join(' ')] : [],
       updated: iso(a.activePeriod?.[0]?.start) ?? null,
     });
