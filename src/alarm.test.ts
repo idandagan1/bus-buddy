@@ -300,10 +300,40 @@ describe('geofence task', () => {
     expect(await loadArmedTrip()).not.toBeNull();
   });
 
-  it('does nothing when no alarm is armed', async () => {
+  it('does not ring and stops the geofence and location updates when no alarm is armed', async () => {
+    tracking = true;
+    fencing = true;
     await geofenceTask({ data: { eventType: Location.GeofencingEventType.Enter } });
     expect(schedule).not.toHaveBeenCalled();
     expect(notif.scheduleNotificationAsync).not.toHaveBeenCalled();
+    expect(loc.stopGeofencingAsync).toHaveBeenCalledWith('wake-geofence');
+    expect(loc.stopLocationUpdatesAsync).toHaveBeenCalledWith('wake-location-updates');
+  });
+
+  it('disarms instead of ringing when the app was closed and the ride is long over', async () => {
+    fencing = true;
+    await storeTrip(armed({ dueAt: NOW - 2 * 60 * MIN, armedAt: NOW - 3 * 60 * MIN }));
+    await geofenceTask({ data: { eventType: Location.GeofencingEventType.Enter } });
+    expect(schedule).not.toHaveBeenCalledWith(ARRIVAL, expect.anything(), expect.anything(), expect.anything());
+    expect(loc.stopGeofencingAsync).toHaveBeenCalledWith('wake-geofence');
+    expect(await loadArmedTrip()).toBeNull();
+  });
+
+  it('stops a leftover geofence even on an exit or an error', async () => {
+    fencing = true;
+    await geofenceTask({ data: { eventType: Location.GeofencingEventType.Exit } });
+    expect(loc.stopGeofencingAsync).toHaveBeenCalledTimes(1);
+    fencing = true;
+    await geofenceTask({ error: new Error('x') });
+    expect(loc.stopGeofencingAsync).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('location task without an alarm', () => {
+  it('stops leftover tracking on an empty or failed update too', async () => {
+    tracking = true;
+    await locationTask({ error: new Error('x') });
+    expect(loc.stopLocationUpdatesAsync).toHaveBeenCalledWith('wake-location-updates');
   });
 });
 

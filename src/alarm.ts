@@ -96,22 +96,36 @@ async function fire() {
   });
 }
 
-async function check(location: { latitude: number; longitude: number }) {
+// The alarm still waiting to ring, or null after stopping whatever tracking is left without one. iOS keeps a
+// geofence across app restarts, so a wake-up from it can come long after the alarm was over: every wake-up asks
+// this first, and none of them keeps following the rider without an alarm.
+async function pendingTrip() {
   const trip = await loadArmedTrip();
-  if (!trip) return stopTracking();
-  if (isExpired(trip)) return disarm();
-  if (distanceToStop(location, trip) <= trip.radius) await fire();
+  if (!trip) {
+    await stopTracking();
+    return null;
+  }
+  if (isExpired(trip)) {
+    await disarm();
+    return null;
+  }
+  return trip;
+}
+
+async function check(location: { latitude: number; longitude: number }) {
+  const trip = await pendingTrip();
+  if (trip && distanceToStop(location, trip) <= trip.radius) await fire();
 }
 
 TaskManager.defineTask<{ locations: Location.LocationObject[] }>(LOCATION_TASK, async ({ data, error }) => {
-  if (error || !data) return;
-  const last = data.locations.at(-1);
+  const last = !error && data ? data.locations.at(-1) : undefined;
   if (last) await check(last.coords);
+  else await pendingTrip();
 });
 
 TaskManager.defineTask<{ eventType: Location.GeofencingEventType }>(GEOFENCE_TASK, async ({ data, error }) => {
-  if (error || !data) return;
-  if (data.eventType === Location.GeofencingEventType.Enter) await fire();
+  const trip = await pendingTrip();
+  if (trip && !error && data?.eventType === Location.GeofencingEventType.Enter) await fire();
 });
 
 Notifications.setNotificationHandler({
