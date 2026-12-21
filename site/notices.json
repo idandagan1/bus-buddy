@@ -1,5 +1,5 @@
 {
-  "help": "Service changes riders hear about at the terminal but that never reach the carrier's website. Each notice shows as an alert on the route cards of its carriers, from `from` until `until` (ISO times with the New York offset, -05:00 in winter, -04:00 in summer). carriers: RCK Rockland Coaches, COM Coach USA, SUB Suburban, NJT NJ Transit (others in src/server/coachusa.ts). severity: high puts it on the home card, low or info only on the schedule. Push to main and it is live in about 15 minutes; a notice with a missing or invalid field is skipped. Remove old notices whenever, they stop showing on their own.",
+  "help": "Service changes riders hear about at the terminal but that never reach the carrier's website. Each notice shows as an alert on the route cards of its carriers, from `from` until `until` (ISO times with the New York offset, -05:00 in winter, -04:00 in summer). carriers: RCK Rockland Coaches, COM Coach USA, SUB Suburban, NJT NJ Transit (others in src/server/coachusa.ts). severity: high puts it on the home card, low or info only on the schedule. Push to main and it is live within about half an hour (GitHub Pages, then the server and app caches); a notice with a missing or invalid field is skipped. Remove old notices whenever, they stop showing on their own.",
   "notices": [
     {
       "id": "rck-holiday-2026-12-21",

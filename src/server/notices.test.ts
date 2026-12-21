@@ -56,7 +56,7 @@ describe('noticesFor', () => {
     expect(await noticesFor('RCK', at('2026-12-22T07:00:00-05:00'))).toEqual([
       { id: 'n1', heading: 'Holiday schedule', severity: 'high', paragraphs: ['Only a few buses run.'], updated: '2026-12-21T05:00:00.000Z' },
     ]);
-    expect(fetchMock).toHaveBeenCalledWith(NOTICES_URL);
+    expect(fetchMock).toHaveBeenCalledWith(NOTICES_URL, { signal: expect.any(AbortSignal) });
   });
 
   it('shows nothing before or after the dates, or for another carrier', async () => {
@@ -91,6 +91,17 @@ describe('noticesFor', () => {
     jest.setSystemTime(at('2026-12-22T07:07:01-05:00'));
     await noticesFor('RCK');
     expect(fetchMock).toHaveBeenCalledTimes(3);
+    jest.useRealTimers();
+  });
+
+  it('gives up on a site that doesn’t answer within 3 seconds', async () => {
+    jest.useFakeTimers({ now: at('2026-12-22T07:00:00-05:00') });
+    fetchMock.mockImplementation(
+      (_url: string, { signal }: { signal: AbortSignal }) => new Promise((_, reject) => signal.addEventListener('abort', () => reject(new Error('aborted')))),
+    );
+    const pending = noticesFor('RCK');
+    jest.advanceTimersByTime(3000);
+    expect(await pending).toEqual([]);
     jest.useRealTimers();
   });
 

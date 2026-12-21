@@ -6,6 +6,7 @@ import type { Advisory } from '@/types';
 
 export const NOTICES_URL = 'https://getbusbuddy.com/notices.json';
 const TTL_MS = 5 * 60 * 1000;
+const TIMEOUT_MS = 3000;
 const SEVERITIES = new Set<Advisory['severity']>(['high', 'low', 'info']);
 
 export type Notice = Advisory & { carriers: string[]; from: number; until: number };
@@ -42,14 +43,19 @@ export const forgetNotices = () => {
 
 async function loadNotices(): Promise<Notice[]> {
   if (kept && Date.now() - kept.at < TTL_MS) return kept.notices;
+  // Every alerts request waits on this, so a slow site gives up rather than holding the route cards back.
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), TIMEOUT_MS);
   try {
-    const res = await fetch(NOTICES_URL);
+    const res = await fetch(NOTICES_URL, { signal: abort.signal });
     if (!res.ok) throw new Error(`notices → ${res.status}`);
     kept = { at: Date.now(), notices: toNotices(await res.json()) };
   } catch (e) {
     console.error('notices: could not read', e);
     // Try again in a minute rather than on every request.
     kept = { at: Date.now() - TTL_MS + 60 * 1000, notices: kept?.notices ?? [] };
+  } finally {
+    clearTimeout(timer);
   }
   return kept.notices;
 }
