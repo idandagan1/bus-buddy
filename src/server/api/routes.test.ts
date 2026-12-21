@@ -1,5 +1,6 @@
 // The API routes end to end, each carrier's upstream faked. Kept out of src/app/: every file there is a route.
 import type { Advisory, Trip, TripStatus } from '@/types';
+import { forgetNotices } from '@/server/notices';
 
 type Reply = { status: number; body?: unknown; text?: string } | 'network';
 let routes: [string, (url: string) => Reply][];
@@ -73,6 +74,7 @@ beforeEach(() => {
     return { ok: r.status >= 200 && r.status < 300, status: r.status, json: async () => r.body, text: async () => r.text ?? '' } as Response;
   }) as typeof fetch;
   // Both carriers keep caches in module state; start each test from nothing.
+  forgetNotices();
   jest.resetModules();
 });
 
@@ -191,6 +193,26 @@ describe('GET /api/advisories', () => {
     expect(await ids('carrier=RCK')).toEqual(['any']);
   });
 
+  describe('with our own notices', () => {
+    const notice = { id: 'holiday', carriers: ['RCK'], from: '2026-11-19T00:00:00Z', until: '2026-11-20T00:00:00Z', severity: 'high', heading: 'Holiday schedule', paragraphs: [] };
+    beforeEach(() => {
+      reply(['getbusbuddy.com/notices.json', () => ({ status: 200, body: { notices: [notice] } })]);
+    });
+
+    it('puts the carrier’s notices before its own alerts, and none on other carriers', async () => {
+      reply(['coachusa.com/travel-option', () => ({ status: 200, text: advisoryPage([advisory('any', rule(['*'], ['*'], ['*']))]) })]);
+      expect(await ids('carrier=RCK')).toEqual(['holiday', 'any']);
+      expect(await ids('carrier=COM')).toEqual(['any']);
+    });
+
+    it('still shows them when Coach USA’s alerts can’t be read', async () => {
+      reply(['coachusa.com/travel-option', () => ({ status: 200, text: '<html></html>' })]);
+      const res = await get('advisories', 'carrier=RCK');
+      expect(res.status).toBe(200);
+      expect(((await res.json()) as Advisory[]).map((a) => a.id)).toEqual(['holiday']);
+    });
+  });
+
   it('names Coach USA when its advisories can’t be read', async () => {
     reply(['coachusa.com/travel-option', () => ({ status: 200, text: '<html></html>' })]);
     const res = await get('advisories', 'carrier=RCK');
@@ -205,9 +227,9 @@ describe('GET /api/advisories', () => {
     expect(calls.some((u) => u.includes('coachusa'))).toBe(false);
   });
 
-  it('answers no NJ Transit alerts for a trip without a route, without asking', async () => {
+  it('answers no NJ Transit alerts for a trip without a route, without asking NJ Transit', async () => {
     expect(await ids('carrier=NJT')).toEqual([]);
-    expect(calls).toEqual([]);
+    expect(calls.filter((u) => !u.includes('getbusbuddy.com'))).toEqual([]);
   });
 });
 

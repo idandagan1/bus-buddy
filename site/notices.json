@@ -1,0 +1,19 @@
+{
+  "help": "Service changes riders hear about at the terminal but that never reach the carrier's website. Each notice shows as an alert on the route cards of its carriers, from `from` until `until` (ISO times with the New York offset, -05:00 in winter, -04:00 in summer). carriers: RCK Rockland Coaches, COM Coach USA, SUB Suburban, NJT NJ Transit (others in src/server/coachusa.ts). severity: high puts it on the home card, low or info only on the schedule. Push to main and it is live in about 15 minutes; a notice with a missing or invalid field is skipped. Remove old notices whenever, they stop showing on their own.",
+  "notices": [
+    {
+      "id": "rck-holiday-2026-12-21",
+      "carriers": ["RCK"],
+      "from": "2026-12-21T00:00:00-05:00",
+      "until": "2026-12-28T00:00:00-05:00",
+      "severity": "high",
+      "heading": "Holiday schedule this week: only a few weekday buses run",
+      "paragraphs": [
+        "Rockland Coaches runs its weekend schedule (11A and 9A) plus a few rush-hour trips, so most buses in the app’s timetable won’t run.",
+        "Route 20 to Port Authority: 6:10 AM and 7:20 AM from Nanuet (Demarest about 7:04 and 8:13, Tenafly about 7:13 and 8:22). From Port Authority: 4:45 PM and 6:30 PM only.",
+        "Other routes to Port Authority: 9T 6:30 and 7:30 AM; 45 5:30 and 6:30 AM; 47 6:40 and 7:45 AM; 49J 5:00 and 6:00 AM. From Port Authority: 9T 5:15 and 6:15 PM; 45 5:30 and 7:30 PM; 47 5:00 and 6:30 PM; 49J 4:40 and 5:40 PM.",
+        "Posted at Port Authority, not on coachusa.com. The regular schedule returns Monday, December 28."
+      ]
+    }
+  ]
+}

@@ -6,6 +6,7 @@ import * as coachusa from './coachusa';
 import * as njtransit from './njtransit';
 import { distanceMeters, MIDTOWN } from '@/geo';
 import { groupCorners, townFinder } from './towns';
+import { noticesFor } from './notices';
 
 const isNjt = (id: string) => id.startsWith(njtransit.ID_PREFIX);
 
@@ -72,7 +73,15 @@ export function getStatus(site: string, journeyId: string, date: string): Promis
   return isNjt(journeyId) ? njtransit.getStatus(site, journeyId, date) : coachusa.getStatus(journeyId, date);
 }
 
-export function getAdvisories(carrier: string, fromZone: string | null, toZone: string | null): Promise<Advisory[]> {
+export async function getAdvisories(carrier: string, fromZone: string | null, toZone: string | null): Promise<Advisory[]> {
   // NJ Transit alerts are a nice-to-have; if its feed is down, the trip list shouldn't fail.
-  return carrier === njtransit.CARRIER_CODE ? njtransit.getAdvisories(fromZone).catch(() => []) : coachusa.getAdvisories(carrier, fromZone, toZone);
+  const own =
+    carrier === njtransit.CARRIER_CODE ? njtransit.getAdvisories(fromZone).catch(() => []) : coachusa.getAdvisories(carrier, fromZone, toZone);
+  const [notices, list] = await Promise.all([noticesFor(carrier), own.then((l) => ({ l }), (e: unknown) => ({ e }))]);
+  // Our own notices (site/notices.json) show even when the carrier's alerts can't be read.
+  if ('e' in list) {
+    if (notices.length) return notices;
+    throw list.e;
+  }
+  return [...notices, ...list.l];
 }
