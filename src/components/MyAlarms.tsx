@@ -62,7 +62,7 @@ export function MyAlarms() {
               <View style={{ flex: 1, gap: 2 }}>
                 <View style={styles.row}>
                   <PulseDot color="#a5b4fc" size={7} />
-                  <Text style={styles.state}>Armed</Text>
+                  <Text style={styles.state}>Alarm on</Text>
                 </View>
                 <Text style={styles.name} numberOfLines={1}>Wake me before {trip.name}</Text>
                 <Text style={styles.info} numberOfLines={1}>
