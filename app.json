@@ -16,7 +16,7 @@
       "appleTeamId": "3QVR465A88"
     },
     "android": {
-      "package": "com.idandagan.buswake",
+      "package": "com.idandagan.busbuddy",
       "adaptiveIcon": {
         "backgroundColor": "#FBBF24",
         "foregroundImage": "./assets/android-icon-foreground.png",
