@@ -6,6 +6,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { formatDistance } from '@/geo';
 import { BACKUP_OPTIONS_MIN, RADII_M, TONES, useSettings, type ToneId } from '@/settings';
 import { colors, Hero, Page, PressableScale, PulseDot, shadow } from '@/ui';
+import { versionLabel } from '@/version';
 
 export default function SettingsScreen() {
   const [settings, update] = useSettings();
@@ -98,6 +99,8 @@ export default function SettingsScreen() {
         />
         <Text style={styles.hint}>Rings at the scheduled arrival time minus this, in case GPS misses your stop.</Text>
       </Section>
+
+      {Platform.OS !== 'web' && <Text style={styles.version}>{versionLabel()}</Text>}
     </Page>
   );
 }
@@ -146,4 +149,5 @@ const styles = StyleSheet.create({
   chipTextOn: { color: '#fff' },
   hint: { color: colors.muted, fontSize: 13 },
   dimmed: { opacity: 0.4 },
+  version: { color: colors.muted, fontSize: 12, textAlign: 'center', marginTop: 4 },
 });
