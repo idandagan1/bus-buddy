@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Alert, Linking, Platform } from 'react-native';
 import { loadRoutes, useAdvisories } from '@/api';
 import Home from '@/app/index';
@@ -16,8 +16,9 @@ import type { Advisory, Leg, SavedRoute, Stop, Trip, TripStatus } from '@/types'
 jest.mock('react-native-reanimated', () => jest.requireActual('./reanimatedMock'));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('expo-router', () => ({
-  router: { push: jest.fn() },
+  router: { push: jest.fn(), setParams: jest.fn() },
   useFocusEffect: (cb: () => void) => jest.requireActual('react').useEffect(cb, [cb]),
+  useLocalSearchParams: jest.fn(() => ({})),
 }));
 jest.mock('@/api', () => ({ ...jest.requireActual('@/api'), useAdvisories: jest.fn() }));
 jest.mock('@/routeTrips', () => ({ useRouteTrips: jest.fn(), usePartner: jest.fn() }));
@@ -26,7 +27,7 @@ jest.mock('@/direction', () => ({ useDirection: jest.fn() }));
 jest.mock('@/roadWork', () => ({ useRoadWork: jest.fn() }));
 jest.mock('@/traffic', () => ({ ...jest.requireActual('@/traffic'), useTraffic: jest.fn() }));
 jest.mock('@/weather', () => ({ ...jest.requireActual('@/weather'), useWeather: jest.fn() }));
-jest.mock('@/firstRun', () => ({ useFirstRun: jest.fn(), finishNudge: jest.fn() }));
+jest.mock('@/firstRun', () => ({ useFirstRun: jest.fn(), finishNudge: jest.fn(), finishWelcome: jest.fn() }));
 jest.mock('@/components/InstallCard', () => {
   const { Text } = jest.requireActual('react-native');
   return { InstallCard: () => <Text>Install card</Text> };
@@ -156,6 +157,7 @@ beforeEach(async () => {
   jest.mocked(useRoadWork).mockReturnValue([]);
   jest.mocked(useTraffic).mockReturnValue([]);
   jest.mocked(useFirstRun).mockReturnValue({ welcome: false, nudge: false });
+  jest.mocked(useLocalSearchParams).mockReturnValue({});
 });
 
 afterEach(() => {
@@ -208,6 +210,15 @@ describe('Home: first visit', () => {
 describe('Home: saved routes', () => {
   const r1: SavedRoute = { id: 'r1', from: pabt, to: tenafly };
   const r2: SavedRoute = { id: 'r2', from: tenafly, to: pabt };
+
+  it('adds routes handed over from the website, then clears them from the link', async () => {
+    await save([r1]);
+    jest.mocked(useLocalSearchParams).mockReturnValue({ routes: JSON.stringify([r1, r2]) });
+    await show();
+    expect((await loadRoutes()).map((r) => r.id)).toEqual(['r1', 'r2']);
+    expect(screen.getByText('2')).toBeOnTheScreen();
+    expect(router.setParams).toHaveBeenCalledWith({ routes: undefined });
+  });
 
   it('counts down to the next bus and lists the next three on each card', async () => {
     await save([r1, r2]);

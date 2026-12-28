@@ -216,14 +216,19 @@ describe('useInstall', () => {
   });
 
   it('remembers a dismissal', async () => {
-    let install = load({ ua: UA.iphone });
+    let install = load({ ua: UA.android });
     const first = await renderHook(() => install.useInstall());
     await act(async () => first.result.current.dismiss());
     expect(first.result.current.mode).toBeNull();
     cleanup();
-    install = load({ ua: UA.iphone });
+    install = load({ ua: UA.android });
     const { result } = await renderHook(() => install.useInstall());
     expect(result.current.mode).toBeNull();
+  });
+
+  it('shows nothing on an iPhone, which gets the App Store card instead', async () => {
+    const install = load({ ua: UA.iphone });
+    expect((await renderHook(() => install.useInstall())).result.current.mode).toBeNull();
   });
 
   it('shows nothing inside the home-screen app or on a desktop', async () => {
@@ -234,5 +239,39 @@ describe('useInstall', () => {
     install = load({ ua: UA.desktop });
     const { result } = await renderHook(() => install.useInstall());
     expect(result.current).toMatchObject({ mode: null, steps: [] });
+  });
+});
+
+describe('useAppStore', () => {
+  it('shows on iPhones, in the browser and the home-screen app, and nowhere else', async () => {
+    let install = load({ ua: UA.iphone });
+    expect((await renderHook(() => install.useAppStore())).result.current.show).toBe(true);
+    standalone = true;
+    install = load({ ua: UA.iphone });
+    expect((await renderHook(() => install.useAppStore())).result.current.show).toBe(true);
+    standalone = false;
+    install = load({ ua: UA.android });
+    expect((await renderHook(() => install.useAppStore())).result.current.show).toBe(false);
+  });
+
+  it('links to the app with the saved routes, only when there are some', async () => {
+    let install = load({ ua: UA.iphone });
+    expect((await renderHook(() => install.useAppStore())).result.current.openWithRoutes).toBeNull();
+    localStorage.setItem('savedRoutes', routes);
+    install = load({ ua: UA.iphone });
+    const { result } = await renderHook(() => install.useAppStore());
+    expect(result.current.openWithRoutes).toBe(`busbuddy://?routes=${encodeURIComponent(routes)}`);
+  });
+
+  it('remembers a dismissal, apart from the home-screen card’s', async () => {
+    localStorage.setItem('installDismissed', '1');
+    let install = load({ ua: UA.iphone });
+    const first = await renderHook(() => install.useAppStore());
+    expect(first.result.current.show).toBe(true);
+    await act(async () => first.result.current.dismiss());
+    expect(first.result.current.show).toBe(false);
+    cleanup();
+    install = load({ ua: UA.iphone });
+    expect((await renderHook(() => install.useAppStore())).result.current.show).toBe(false);
   });
 });

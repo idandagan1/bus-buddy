@@ -2,6 +2,7 @@
 // (beforeinstallprompt); everywhere else we explain the steps for that phone and browser (installSteps.ts).
 // On the iPhone the home-screen app gets storage of its own, apart from Safari's, so saved routes travel in
 // the URL it's added with and are copied in on its first launch.
+// iPhones get the App Store app instead (useAppStore), and a link that opens it with the routes saved here.
 import { useSyncExternalStore } from 'react';
 import { installGuide } from './installSteps';
 import { track } from './analytics';
@@ -16,6 +17,8 @@ const HANDOFF_PARAM = 'routes';
 // The home-screen app opens at that URL every time; only its first launch copies the routes, so ones removed
 // later don't come back.
 const HANDED_OFF = 'routesHandedOff';
+const APP_STORE_DISMISSED = 'appStoreDismissed';
+export const APP_STORE_URL = 'https://apps.apple.com/app/id6848202078';
 
 const browser = typeof window !== 'undefined';
 const guide = browser ? installGuide(navigator.userAgent, navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) : null;
@@ -34,6 +37,7 @@ function storage(key: string, value?: string) {
 let deferred: InstallPromptEvent | null = null;
 let installed = false;
 let dismissed = browser && !!storage(DISMISSED);
+let appStoreDismissed = browser && !!storage(APP_STORE_DISMISSED);
 const listeners = new Set<() => void>();
 const changed = () => listeners.forEach((l) => l());
 
@@ -89,7 +93,8 @@ const subscribe = (l: () => void) => {
   return () => void listeners.delete(l);
 };
 // Chrome offers its prompt only once it judges the visitor engaged, so until then Android gets the menu steps too.
-const currentMode = (): InstallMode => (dismissed || installed || standalone() ? null : deferred ? 'prompt' : guide ? 'steps' : null);
+const currentMode = (): InstallMode => (ios || dismissed || installed || standalone() ? null : deferred ? 'prompt' : guide ? 'steps' : null);
+const showAppStore = () => ios && !appStoreDismissed;
 
 export function useInstall() {
   // The server can't know the browser, so the page renders without the card until it's hydrated.
@@ -107,6 +112,21 @@ export function useInstall() {
     dismiss: () => {
       storage(DISMISSED, '1');
       dismissed = true;
+      changed();
+    },
+  };
+}
+
+export function useAppStore() {
+  const show = useSyncExternalStore(subscribe, showAppStore, () => false);
+  const saved = show ? storage(ROUTES) : null;
+  return {
+    show,
+    // The app adds the routes it doesn't have yet (handoff.ts).
+    openWithRoutes: saved && saved !== '[]' ? `busbuddy://?${HANDOFF_PARAM}=${encodeURIComponent(saved)}` : null,
+    dismiss: () => {
+      storage(APP_STORE_DISMISSED, '1');
+      appStoreDismissed = true;
       changed();
     },
   };
