@@ -1,5 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { Alert, Platform, StyleSheet, Text, View } from 'react-native';
 import Animated, {
@@ -15,8 +15,10 @@ import { formatCountdown, formatTime, loadRoutes, saveRoutes, useAdvisories, use
 import { useDirection } from '@/direction';
 import { ErrorState, StaleNote } from '@/components/ErrorState';
 import { GateBadge } from '@/components/GateBadge';
+import { AppStoreCard } from '@/components/AppStoreCard';
 import { InstallCard } from '@/components/InstallCard';
 import { finishNudge, useFirstRun } from '@/firstRun';
+import { importRoutes } from '@/handoff';
 import { CarrierTag } from '@/components/CarrierTag';
 import { LiveStatus, toneColors } from '@/components/LiveStatus';
 import { MyAlarms } from '@/components/MyAlarms';
@@ -58,6 +60,19 @@ export default function Home() {
   const [routes, setRoutes] = useState<SavedRoute[] | null>(null);
   const greeting = useGreeting();
   const firstRun = useFirstRun();
+  // Routes handed over from the website; there, install.web.ts takes care of them.
+  const { routes: handoff } = useLocalSearchParams<{ routes?: string }>();
+
+  useEffect(() => {
+    if (Platform.OS === 'web' || !handoff) return;
+    importRoutes(handoff).then((next) => {
+      if (next) {
+        track('routes_handed_off', { count: next.length });
+        setRoutes(next);
+      }
+      router.setParams({ routes: undefined });
+    });
+  }, [handoff]);
 
   useFocusEffect(
     useCallback(() => {
@@ -103,6 +118,8 @@ export default function Home() {
           </Hero>
         }
       >
+        <AppStoreCard />
+
         {routes?.length === 0 && firstRun && (
           <Animated.View entering={CALM}>
             <RoutePlanner
